@@ -44,22 +44,29 @@ async function carica() {
     const s = csv(await testo('dati/stato.csv'));
     STATO = new Map(s.map(r => [r.treno, r]));
     const ultimo = s.map(r => r.rilevato).sort().pop();
-    $('freschezza').textContent = `${$('freschezza').dataset.cartina} Stato dei treni: ${s.length} in viaggio${ultimo ? `, ultimo rilevamento alle ${ultimo}` : ''}.`;
+    $('freschezza').textContent = `${$('freschezza').dataset.cartina} Stato dei treni: ${s.length} in viaggio${ultimo ? `, ultimo rilevamento ${quando(ultimo)}` : ''}.`;
   } catch { $('freschezza').textContent = $('freschezza').dataset.cartina; }
   try { STORICO = new Map(csv(await testo('dati/previsioni_stazioni.csv')).map(r => [r.stazione, r])); } catch {}
 }
 
+// "2026-12-16 10:58" -> "alle 10:58" se è oggi, altrimenti "il 15/12 alle 23:40"
+function quando(t) {
+  const [d, h] = String(t).split(' ');
+  if (!h) return `alle ${t}`;
+  const oggi = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
+  return d === oggi ? `alle ${h}` : `il ${d.slice(8, 10)}/${d.slice(5, 7)} alle ${h}`;
+}
 function ritardo(n) { const s = STATO.get(n); return s && s.ritardo !== '' ? +s.ritardo : 0; }
 // stato scritto da RFI al posto del ritardo ("Cancellato", "RITARDO"): si mostra com'è, mai come "nessun ritardo"
 const cancellato = n => { const s = STATO.get(n); return !!(s && s.stato && /cancell/i.test(s.stato)); };
 function chip(n) {
   const s = STATO.get(n);
   if (!s) return `<span class="chip ok">non ancora visto oggi</span>`;
-  if (s.stato) return `<span class="chip rit" title="visto a ${esc(titolo(s.stazione))} alle ${esc(s.rilevato)}">${/cancell/i.test(s.stato) ? 'Cancellato' : /^ritardo$/i.test(s.stato) ? 'in ritardo, minuti non indicati' : esc(s.stato)}</span>`;
-  if (s.ritardo === '') return `<span class="chip ok" title="visto a ${esc(titolo(s.stazione))} alle ${esc(s.rilevato)}">nessun ritardo scritto</span>`;
-  return `<span class="chip rit" title="visto a ${esc(titolo(s.stazione))} alle ${esc(s.rilevato)}">+${esc(s.ritardo)} min</span>`;
+  if (s.stato) return `<span class="chip rit" title="visto a ${esc(titolo(s.stazione))} ${esc(quando(s.rilevato))}">${/cancell/i.test(s.stato) ? 'Cancellato' : /^ritardo$/i.test(s.stato) ? 'in ritardo, minuti non indicati' : esc(s.stato)}</span>`;
+  if (s.ritardo === '') return `<span class="chip ok" title="visto a ${esc(titolo(s.stazione))} ${esc(quando(s.rilevato))}">nessun ritardo scritto</span>`;
+  return `<span class="chip rit" title="visto a ${esc(titolo(s.stazione))} ${esc(quando(s.rilevato))}">+${esc(s.ritardo)} min</span>`;
 }
-function dove(n) { const s = STATO.get(n); return s ? ` · visto a ${esc(titolo(s.stazione))} alle ${esc(s.rilevato)}` : ''; }
+function dove(n) { const s = STATO.get(n); return s ? ` · visto a ${esc(titolo(s.stazione))} ${esc(quando(s.rilevato))}` : ''; }
 function tratto(x, da, a) {
   return `<div class="tratto"><div><div class="chi">${esc(titolo(x.c))} ${esc(x.n)} <span class="dove">verso ${esc(titolo(x.verso))}</span></div>
     <div class="dove">${esc(titolo(da))} ${hhmm(x.tDa)} → ${esc(titolo(a))} ${hhmm(x.tA)}${dove(x.n)}</div></div>${chip(x.n)}</div>`;
