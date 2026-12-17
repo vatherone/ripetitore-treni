@@ -5,7 +5,7 @@ name: finestra
 on:
   push:
     branches: [main]
-    paths: ['finestra/**']
+    paths: ['finestra/**', '.github/workflows/finestra.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,17 +17,24 @@ concurrency:
   group: finestra
   cancel-in-progress: true
 
+# Due lavori separati, come nel modello ufficiale di GitHub: il 17/12/2026 il caricamento è finito alle 15:48:16.90
+# e la pubblicazione, nello stesso lavoro, l'ha cercato alle 15:48:17.15 senza trovarlo ("Found 0 artifact(s)").
+# Rilanciare la stessa esecuzione non serve: trova due archivi con lo stesso nome e si ferma.
 jobs:
-  pubblica:
+  prepara:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b  # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3
         with:
           path: finestra
+  pubblica:
+    needs: prepara
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4
