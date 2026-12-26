@@ -37,6 +37,9 @@
   .cerca { background: var(--accento); color: #fff; font-weight: 600; }
   .scambia { background: var(--fondo); border: 1px solid var(--linea); padding: 12px 14px; }
   #esito { margin-top: 18px; display: grid; gap: 10px; }
+  #mappa { margin-top: 18px; }
+  #mappa canvas { width: 100%; height: min(420px, 60vh); display: block; background: var(--carta); border: 1px solid var(--linea); border-radius: 14px; touch-action: none; cursor: grab; }
+  #mappa .nota-mappa { color: var(--tenue); font-size: 12px; margin: 6px 2px 0; }
   .avviso { color: var(--tenue); font-size: 14px; padding: 4px 2px; }
   .opzione { background: var(--carta); border: 1px solid var(--linea); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
   .opzione.rischio { border-color: #e8b4ae; }
@@ -72,6 +75,7 @@
     <button class="cerca" type="submit">Cerca</button>
   </form>
 
+  <section id="mappa" hidden><canvas aria-label="Scheletro della rete con i treni della tratta cercata in movimento"></canvas><p class="nota-mappa"></p></section>
   <section id="esito" aria-live="polite"></section>
 
   <footer>
@@ -85,6 +89,8 @@
 <script src="rt1.js" defer></script>
 <script src="sigillo.js" defer></script>
 <script src="pacco.js" defer></script>
+<script src="posizioni.js" defer></script>
+<script src="vista3d.js" defer></script>
 <script src="config.js" defer></script>
 <script src="app.js" defer></script>
 </body>

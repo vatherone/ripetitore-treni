@@ -77,7 +77,7 @@ function percorso(p, corsa) {
 }
 function daFoglio(t) {
   const m = new Map();
-  for (const r of csv(t)) m.set(r.treno, { n: r.treno, c: r.compagnia, k: r.categoria, verso: r.verso, t: minuti(r.ora, giorniTra(r.data_corsa, r.data)), route: percorso(r.percorso, r.data_corsa) });
+  for (const r of csv(t)) m.set(r.treno, { n: r.treno, c: r.compagnia, k: r.categoria, verso: r.verso, t: minuti(r.ora, giorniTra(r.data_corsa, r.data)), route: percorso(r.percorso, r.data_corsa), corsa: r.data_corsa });
   return m;
 }
 // i fogli di A e di B, chiesti insieme a C.ESCHE fogli a caso; si aprono solo i due veri
@@ -131,6 +131,25 @@ async function caricaStato(opzioni) {
       APERTI[tipo].add(i);
     }
   }
+}
+// la vista 3D (vista3d.js): lo scheletro di Blender arriva sigillato con la foto della rete, una volta per apertura
+let SCHELETRO = null;
+function caricaScheletro() {
+  if (!SCHELETRO) SCHELETRO = (async () => {
+    const letti = await leggiSigillati([{ tipo: 'scheletro', percorso: `uscita/cartina/${SERIE}/scheletro.rs1` }]);
+    Vista3D.prepara(JSON.parse(await Sigillo.apri(letti[0], (await chiavi(letti))[0])));
+  })().catch(e => { SCHELETRO = null; throw e; });
+  return SCHELETRO;
+}
+// sulla mappa: i treni delle prossime opzioni non ancora arrivate (al massimo 12), le stazioni di partenza, arrivo e cambio
+async function mostraMappa(opzioni, A, B) {
+  try { await caricaScheletro(); } catch { $('mappa').hidden = true; return; }
+  const adesso = adessoRoma(), treni = new Map(), cambi = new Set();
+  for (const o of opzioni.filter(o => o.arriva + ritardo(o.tratti[o.tratti.length - 1].n) >= adesso).slice(0, 12)) {
+    if (o.cambio) cambi.add(o.cambio);
+    for (const t of o.tratti) if (!treni.has(t.n)) treni.set(t.n, { n: t.n, route: t.route, corsa: t.corsa, ritardo: ritardo(t.n), cancellato: cancellato(t.n) });
+  }
+  Vista3D.mostra($('mappa'), [...treni.values()], [A, B, ...cambi].map(nome => ({ nome, mostra: mostra(nome) })));
 }
 const statoCaricato = n => !PACCHI.stato || APERTI.stato.has(Pacco.secchio(n, SECCHI));
 // NOMI: nome della cartina -> voce di cartina/nomi.json; CERCABILI: le stazioni che si possono scegliere
@@ -328,5 +347,6 @@ $('ricerca').onsubmit = async e => {
   try { await caricaStato(opzioni.filter(o => o.parte >= adesso - 180)); }
   catch (err) { if (err instanceof Fermo && /Troppe/.test(err.message)) { $('esito').innerHTML = `<p class="avviso">${esc(err.message)}</p>`; return; } }
   disegna(opzioni, A, B);
+  mostraMappa(opzioni, A, B);
 };
 carica();
