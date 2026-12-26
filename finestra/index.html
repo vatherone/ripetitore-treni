@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com https://porta-treni.vatheronetreni.workers.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treni da A a B — come sta la linea adesso</title>
+<meta name="description" content="Scrivi da dove parti e dove vai: i treni diretti e con un cambio, con i ritardi scritti adesso da RFI.">
+<style>
+  :root {
+    --fondo: #f6f5f2; --carta: #ffffff; --testo: #1d1d1b; --tenue: #6b6a66; --linea: #e3e1dc;
+    --rosso: #b3261e; --rosso-f: #fbe9e7; --ambra: #8a5a00; --ambra-f: #fdf3dc; --verde: #1f6b3a; --verde-f: #e6f4ea;
+    --accento: #1d1d1b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--testo);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; letter-spacing: -0.01em; }
+  .sotto { color: var(--tenue); margin: 0 0 18px; font-size: 14px; }
+  form { background: var(--carta); border: 1px solid var(--linea); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+  label { font-size: 12px; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; }
+  .campo { display: grid; gap: 4px; position: relative; }
+  .scelte { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none;
+    background: var(--carta); border: 1px solid var(--linea); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08);
+    max-height: min(320px, 50vh); overflow-y: auto; }
+  .scelte[hidden] { display: none; }
+  .scelte li { padding: 10px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .scelte li[aria-selected="true"], .scelte li:hover { background: var(--fondo); }
+  .scelte li b { font-weight: 650; }
+  .scelte .nota { color: var(--tenue); font-size: 12px; white-space: nowrap; }
+  .scelte .vuoto { color: var(--tenue); cursor: default; }
+  input { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; }
+  input:focus { outline: 2px solid var(--accento); outline-offset: 1px; }
+  .riga { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 12px 16px; cursor: pointer; }
+  .cerca { background: var(--accento); color: #fff; font-weight: 600; }
+  .scambia { background: var(--fondo); border: 1px solid var(--linea); padding: 12px 14px; }
+  #esito { margin-top: 18px; display: grid; gap: 10px; }
+  .avviso { color: var(--tenue); font-size: 14px; padding: 4px 2px; }
+  .opzione { background: var(--carta); border: 1px solid var(--linea); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+  .opzione.rischio { border-color: #e8b4ae; }
+  .orari { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .orari small { font-size: 14px; font-weight: 500; color: var(--tenue); margin-left: 6px; }
+  .tratto { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
+  .tratto .chi { color: var(--testo); }
+  .tratto .dove { color: var(--tenue); font-size: 13px; }
+  .chip { font-size: 13px; font-weight: 600; padding: 4px 9px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .chip.rit { background: var(--rosso-f); color: var(--rosso); }
+  .chip.ok { background: var(--fondo); color: var(--tenue); font-weight: 500; }
+  .cambio { font-size: 14px; padding: 8px 10px; border-radius: 10px; }
+  .cambio.bene { background: var(--verde-f); color: var(--verde); }
+  .cambio.stretto { background: var(--ambra-f); color: var(--ambra); }
+  .cambio.salta { background: var(--rosso-f); color: var(--rosso); font-weight: 600; }
+  .storico { font-size: 13px; color: var(--tenue); }
+  footer { margin-top: 28px; font-size: 13px; color: var(--tenue); display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Treni da A a B</h1>
+  <p class="sotto">Come sta la linea adesso, dai tabelloni pubblici RFI.</p>
+
+  <form id="ricerca" autocomplete="off">
+    <div class="riga">
+      <div class="campo"><label for="da">Da</label><input id="da" placeholder="scrivi, per esempio bolo" required
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="scelte-da"><ul class="scelte" id="scelte-da" role="listbox" hidden></ul></div>
+      <button type="button" class="scambia" id="scambia" aria-label="Scambia partenza e arrivo">⇅</button>
+    </div>
+    <div class="campo"><label for="a">A</label><input id="a" placeholder="scrivi, per esempio mila" required
+      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="scelte-a"><ul class="scelte" id="scelte-a" role="listbox" hidden></ul></div>
+    <button class="cerca" type="submit">Cerca</button>
+  </form>
+
+  <section id="esito" aria-live="polite"></section>
+
+  <footer>
+    <div id="freschezza"></div>
+    <div>Campo vuoto da RFI = in orario, sotto i 5 minuti o non ancora rilevato: RFI scrive i ritardi solo da 5 minuti in su.</div>
+    <div>La ricerca avviene nel tuo telefono. Le chiavi dei dati si chiedono mescolate con altre a caso: nessuno sa quale tratta cerchi, e niente viene registrato.</div>
+    <div>Dati sigillati e firmati da chi li ha creati. Tutti i diritti riservati.</div>
+  </footer>
+</main>
+
+<script src="rt1.js" defer></script>
+<script src="sigillo.js" defer></script>
+<script src="pacco.js" defer></script>
+<script src="config.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
