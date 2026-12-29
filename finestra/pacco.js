@@ -3,9 +3,10 @@
 // quelli di cui la porta gli dà la chiave (i secchi dei treni o delle stazioni che sta guardando, mescolati con altri).
 //
 // Formato "RP1": "RP1" | formato (1) | lunghezza intestazione (2) | intestazione JSON {tipo, serie, secchi}
-//                | per ogni secchio: lunghezza (4) | messaggio RS1 con intestazione {tipo, serie, secchio}
+//                | per ogni secchio: lunghezza (4) | messaggio RS1 con intestazione {tipo, serie, secchio, secchi}
 // L'intestazione del pacco non è firmata: ogni secchio lo è, e chi legge controlla che tipo, serie e numero del
-// secchio scritti DENTRO la firma siano quelli attesi.
+// secchio scritti DENTRO la firma siano quelli attesi. Anche QUANTI sono è dentro la firma: senza, chi toglie dei secchi e
+// riscrive l'intestazione del pacco toglierebbe dei treni di nascosto (trovato il 29/12/2026 dalla sessione rendering).
 
 (function (radice, fabbrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabbrica(require('./sigillo'));
@@ -28,7 +29,7 @@
     for (const r of righe) if (r) gruppi[secchio(r.split(',')[colonna], secchi)].push(r);
     const messaggi = [];
     for (let i = 0; i < secchi; i++) {
-      messaggi.push(await Sigillo.sigilla([testa, ...gruppi[i]].join('\n') + '\n', { ...opzSigillo, intestazione: { tipo, serie, secchio: i } }));
+      messaggi.push(await Sigillo.sigilla([testa, ...gruppi[i]].join('\n') + '\n', { ...opzSigillo, intestazione: { tipo, serie, secchio: i, secchi } }));
     }
     const int = new TextEncoder().encode(JSON.stringify({ tipo, serie, secchi }));
     const parti = [Uint8Array.from([...MAGIA, 1, int.length >> 8, int.length & 255]), int];
