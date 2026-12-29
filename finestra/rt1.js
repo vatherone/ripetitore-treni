@@ -41,26 +41,27 @@
     return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
   }
 
-  /** testo -> file cifrato (Uint8Array). extra: byte legati al file (non scritti dentro). */
+  /** testo (o byte) -> file cifrato (Uint8Array). extra: byte legati al file (non scritti dentro). */
   async function cifra(testo, chiave, versioneChiave = 1, extra = VUOTO) {
     const testa = Uint8Array.from([...MAGIA, versioneChiave]);
     const iv = crypto.getRandomValues(new Uint8Array(LUNG_IV));
-    const dati = await comprimi(new TextEncoder().encode(testo));
+    const dati = await comprimi(testo instanceof Uint8Array ? testo : new TextEncoder().encode(testo));
     const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: unisci(testa, extra) }, chiave, dati));
     return unisci(testa, iv, c);
   }
 
   /** file cifrato -> testo. Se il file (o i byte extra) è stato alterato o la chiave è sbagliata, si ferma. */
-  async function decifra(file, chiave, extra = VUOTO) {
+  async function decifraByte(file, chiave, extra = VUOTO) {
     const b = file instanceof Uint8Array ? file : new Uint8Array(file);
     if (b[0] !== MAGIA[0] || b[1] !== MAGIA[1] || b[2] !== MAGIA[2]) throw new Error('non è un file del cifrario');
     const testa = b.subarray(0, LUNG_TESTA), iv = b.subarray(LUNG_TESTA, LUNG_TESTA + LUNG_IV);
     let dati;
     try { dati = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: unisci(testa, extra) }, chiave, b.subarray(LUNG_TESTA + LUNG_IV)); }
     catch { throw new Error('file alterato o chiave sbagliata: non si decifra'); }
-    return new TextDecoder().decode(await decomprimi(new Uint8Array(dati)));
+    return decomprimi(new Uint8Array(dati));
   }
+  const decifra = async (file, chiave, extra = VUOTO) => new TextDecoder().decode(await decifraByte(file, chiave, extra));
   const versioneChiave = file => (file instanceof Uint8Array ? file : new Uint8Array(file))[3];
 
-  return { cifra, decifra, importaChiave, versioneChiave, daBase64, aBase64, unisci };
+  return { cifra, decifra, decifraByte, importaChiave, versioneChiave, daBase64, aBase64, unisci };
 });
